@@ -1,0 +1,31 @@
+"""Конфигурация Celery: подключение к брокеру и настройки задач."""
+
+import logging
+
+from celery import Celery
+
+from app.config import REDIS_URL
+
+logger = logging.getLogger(__name__)
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL.replace("/0", "/1")
+
+celery_app = Celery(
+    "market_search",
+    broker=CELERY_BROKER_URL,
+    backend=CELERY_RESULT_BACKEND,
+    include=["app.tasks"]
+)
+
+celery_app.conf.update(
+    task_serializer="json",
+    result_serializer="json",
+    accept_content=["json"],
+    timezone="UTC",
+    enable_utc=True,
+    result_expires=3600,
+    task_acks_late=True,
+    worker_prefetch_multiplier=1,
+    broker_connection_retry_on_startup=True,
+)
