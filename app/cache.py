@@ -1,4 +1,10 @@
-"""Кэширование результатов поиска в Redis."""
+"""Кэширование результатов поиска в Redis.
+
+Кэш использует отдельную базу Redis (DB 2), чтобы не смешивать данные
+с брокером Celery (DB 0) и backend результатов Celery (DB 1).
+Ключи кэша имеют префикс "search:", записи живут CACHE_TTL_SECONDS секунд
+и удаляются целиком после переиндексации (invalidate_search_cache).
+"""
 
 import hashlib
 import json
@@ -18,7 +24,8 @@ def get_cache_client() -> redis.Redis:
     """Создаёт и возвращает клиент Redis для кэша.
 
     Returns:
-        Клиент Redis, подключённый к базе кэша.
+        Клиент Redis, подключённый к базе кэша (DB 2), со строковым
+        декодированием ответов (decode_responses=True).
     """
     return redis.Redis.from_url(CACHE_REDIS_URL, decode_responses=True)
 

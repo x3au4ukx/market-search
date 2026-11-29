@@ -1,4 +1,12 @@
-"""HTTP API для поиска товаров."""
+"""HTTP API для поиска товаров.
+
+Приложение FastAPI создаётся на уровне модуля (экспортируется как `api`),
+клиенты Elasticsearch и Redis инициализируются один раз при старте.
+
+Эндпоинты:
+    GET /search — поиск товаров с кэшированием результата в Redis.
+    GET /health — проверка доступности Elasticsearch и Redis-кэша.
+"""
 
 import logging
 
@@ -38,8 +46,24 @@ def search_endpoint(
     Сначала проверяет кэш. Если результатов нет — идёт в Elasticsearch
     и сохраняет ответ в кэш на CACHE_TTL_SECONDS секунд.
 
+    Args:
+        query: Текст для полнотекстового поиска по title и description.
+        brand: Точный фильтр по бренду.
+        category: Точный фильтр по категории.
+        min_price: Минимальная цена (включительно, >= 0).
+        max_price: Максимальная цена (включительно, >= 0).
+        in_stock: Если True — только товары с stock > 0.
+        size: Количество результатов (1..100, по умолчанию 10).
+
     Returns:
-        Словарь с полем items (список товаров) и source (cache или elasticsearch).
+        Словарь с полями:
+        - items — список товаров (из кэша или из Elasticsearch);
+        - source — "cache" при попадании в кэш, "elasticsearch" при запросе
+          к Elasticsearch.
+
+    Note:
+        Параметры сериализуются в JSON для построения ключа кэша, поэтому
+        разные комбинации параметров имеют разные записи кэша.
     """
     search_params = {
         "query": query,
@@ -74,8 +98,15 @@ def search_endpoint(
 def health_endpoint() -> dict:
     """Проверка живости API и его зависимостей.
 
+    Возвращает статус приложения и результаты ping-запросов к Elasticsearch
+    и Redis-кэшу. Ошибка подключения к одному из сервисов не приводит к 5xx —
+    статус возвращается всегда, а состояние зависимостей отражено в полях.
+
     Returns:
-        Статус API и подключений к Elasticsearch и Redis.
+        Словарь с полями:
+        - status — "ok" если приложение отвечает;
+        - elasticsearch — True/False по ping к Elasticsearch;
+        - redis_cache — True/False по ping к Redis-кэшу.
     """
     elastic_healthy = elastic_client.ping()
     try:

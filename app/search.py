@@ -24,6 +24,10 @@ def search_products(
     Текстовый запрос выполняется в query context (влияет на релевантность),
     фильтры — в filter context (быстрее, кэшируются, не влияют на _score).
 
+    Пустые строки в brand/category и in_stock=False/None фильтры не добавляют;
+    ценовой диапазон формируется, если задан хотя бы один край.
+    При пустом query_text используется match_all.
+
     Args:
         client: Клиент Elasticsearch.
         query_text: Строка для полнотекстового поиска по title и description.
@@ -35,7 +39,12 @@ def search_products(
         size: Сколько результатов вернуть.
 
     Returns:
-        Список словарей с полями товара (из _source).
+        Список словарей с полями товара (из _source). Пустой список, если
+        совпадений нет.
+
+    Raises:
+        elasticsearch.ElasticsearchError: При ошибке запроса к Elasticsearch
+            (например, если индекс не существует).
     """
     filter_clauses = []
 

@@ -20,6 +20,10 @@ DUMMYJSON_URL = "https://dummyjson.com/products"
 def fetch_products(limit: int = 100) -> list[Product]:
     """Загружает товары из DummyJSON и преобразует их в список Product.
 
+    Отсутствующие поля источника заполняются значениями по умолчанию:
+    description -> "", rating -> 0, stock -> 0; brand остаётся None.
+    Поле updated_at заполняется текущим моментом (UTC) на момент парсинга.
+
     Args:
         limit: Сколько товаров запросить у API.
 

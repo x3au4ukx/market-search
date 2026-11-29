@@ -29,6 +29,12 @@ def create_index_if_not_exists(client: Elasticsearch) -> None:
     - price/rating/stock -> числа
     - source_id -> keyword (точное совпадение)
     - updated_at -> date
+
+    Если индекс уже существует, метод ничего не меняет — существующий
+    маппинг не обновляется.
+
+    Args:
+        client: Клиент Elasticsearch.
     """
     if client.indices.exists(index=ES_INDEX):
         logger.info("Индекс '%s' уже существует, пропускаю создание", ES_INDEX)
@@ -55,17 +61,21 @@ def create_index_if_not_exists(client: Elasticsearch) -> None:
 
 
 def index_products(client: Elasticsearch, products: list[Product]) -> int:
-    """Индексирует товары в Elasticsearch.
+    """Индексирует товары в Elasticsearch пакетом (bulk).
 
     Использует source_id как _id документа: повторная индексация
     того же товара обновит запись, а не создаст дубликат.
+
+    Ошибки отдельных документов логируются, но не прерывают индексацию
+    остальных (bulk вызывается с raise_on_error=False).
 
     Args:
         client: Клиент Elasticsearch.
         products: Список товаров для индексации.
 
     Returns:
-        Количество успешно проиндексированных документов.
+        Количество успешно проиндексированных документов (0 для пустого
+        списка).
     """
     if not products:
         logger.warning("Список товаров пуст, индексировать нечего")
