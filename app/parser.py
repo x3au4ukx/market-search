@@ -6,7 +6,7 @@
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import requests
 
@@ -35,7 +35,7 @@ def fetch_products(limit: int = 100) -> list[Product]:
     response.raise_for_status()
     response_payload = response.json()
 
-    parsed_at = datetime.now(timezone.utc)
+    parsed_at = datetime.now(UTC)
     products: list[Product] = []
 
     for product_item in response_payload["products"]:

@@ -4,7 +4,7 @@
 Все слои работают с этим классом, чтобы не было расхождений в полях.
 """
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime
 
 

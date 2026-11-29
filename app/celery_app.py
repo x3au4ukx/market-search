@@ -1,6 +1,7 @@
-"""Конфигурация Celery: подключение к брокеру и настройки задач."""
+"""Конфигурация Celery: подключение к брокеру, настройки задач и расписание."""
 
 import logging
+from datetime import timedelta
 
 from celery import Celery
 
@@ -12,10 +13,7 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL.replace("/0", "/1")
 
 celery_app = Celery(
-    "market_search",
-    broker=CELERY_BROKER_URL,
-    backend=CELERY_RESULT_BACKEND,
-    include=["app.tasks"]
+    "market_search", broker=CELERY_BROKER_URL, backend=CELERY_RESULT_BACKEND, include=["app.tasks"]
 )
 
 celery_app.conf.update(
@@ -28,4 +26,11 @@ celery_app.conf.update(
     task_acks_late=True,
     worker_prefetch_multiplier=1,
     broker_connection_retry_on_startup=True,
+    beat_schedule={
+        "parse-and-index-every-5-minutes": {
+            "task": "app.tasks.parse_and_index_products",
+            "schedule": timedelta(minutes=5),
+            "args": (50,),
+        },
+    },
 )

@@ -59,6 +59,7 @@ python check_step3.py
 
 ```python
 from app.tasks import parse_and_index_products
+
 result = parse_and_index_products.delay(limit=100)
 print(result.get(timeout=60))
 ```

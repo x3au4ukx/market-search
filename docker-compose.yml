@@ -8,12 +8,43 @@ services:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
     environment:
       - discovery.type=single-node
-      - xpack.security.enabled=false   # для локальной разработки — без паролей
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m # ES прожорлив, ограничим память
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
       - "9200:9200"
     volumes:
       - es_data:/usr/share/elasticsearch/data
+  
+  worker:
+    build: .
+    command: celery -A app.celery_app.celery_app worker --loglevel=info --pool=eventlet
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - ES_URL=http://elasticsearch:9200
+    depends_on:
+      - redis
+      - elasticsearch
+
+  beat:
+    build: .
+    command: celery -A app.celery_app.celery_app beat --loglevel=info
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - ES_URL=http://elasticsearch:9200
+    depends_on:
+      - redis
+  
+  api:
+    build: .
+    command: uvicorn app.api:api --host 0.0.0.0 --port 8000
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - ES_URL=http://elasticsearch:9200
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - elasticsearch
 
 volumes:
   es_data:

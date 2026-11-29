@@ -2,10 +2,11 @@
 
 import logging
 
+from app.cache import get_cache_client, invalidate_search_cache
 from app.celery_app import celery_app
 from app.elastic_client import (
-    get_elastic_client,
     create_index_if_not_exists,
+    get_elastic_client,
     index_products,
 )
 from app.parser import fetch_products
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
     bind=True,
     max_retries=3,
     default_retry_delay=10,
+    ignore_result=True,
 )
 def parse_and_index_products(self, limit: int = 100) -> dict:
     """Парсит товары из источника и индексирует их в Elasticsearch.
@@ -43,6 +45,9 @@ def parse_and_index_products(self, limit: int = 100) -> dict:
         products = fetch_products(limit=limit)
         indexed_count = index_products(client, products)
 
+        cache_client = get_cache_client()
+        invalidate_search_cache(cache_client)
+
         result = {
             "status": "success",
             "indexed": indexed_count,
@@ -53,6 +58,4 @@ def parse_and_index_products(self, limit: int = 100) -> dict:
 
     except Exception as error:
         logger.error("Ошибка в задаче: %s", error, exc_info=True)
-        # self.retry выбрасывает исключение Retry — задача вернётся в очередь
-        # и будет выполнена повторно через default_retry_delay секунд.
-        raise self.retry(exc=error)
+        raise self.retry(exc=error) from error

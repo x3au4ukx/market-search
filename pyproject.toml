@@ -1,0 +1,21 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes (неиспользуемые импорты, переменные)
+    "I",   # isort (порядок импортов)
+    "N",   # pep8-naming (имена переменных)
+    "UP",  # pyupgrade (устаревший синтаксис)
+    "B",   # flake8-bugbear (потенциальные баги)
+    "SIM", # flake8-simplify (упрощение кода)
+]
+ignore = [
+    "E501",  # длину строк контролируем через line-length, а не вручную
+]
+
+[tool.ruff.format]
+quote-style = "double"

@@ -4,7 +4,7 @@ import logging
 
 from elasticsearch import Elasticsearch, helpers
 
-from app.config import ES_URL, ES_INDEX
+from app.config import ES_INDEX, ES_URL
 from app.models import Product
 
 logger = logging.getLogger(__name__)
