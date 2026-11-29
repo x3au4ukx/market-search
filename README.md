@@ -243,10 +243,33 @@ curl "http://localhost:8000/search?query=phone&category=smartphones&min_price=10
 - После успешной индексации задача `parse_and_index_products` вызывает `invalidate_search_cache()`, удаляя ключи `search:*`.
 - `source_id` используется как `_id` документа в Elasticsearch, поэтому повторная индексация обновляет существующий товар, а не создаёт дубликат.
 
+## Тесты
+
+Тесты лежат в каталоге `tests/` и не требуют запущенных Docker-сервисов: внешние границы (DummyJSON, Elasticsearch, Redis) заменены моками и in-memory двойниками.
+
+Запуск:
+
+```bash
+python -m pytest
+```
+
+Проверка стиля тестов:
+
+```bash
+python -m ruff check tests
+```
+
+Что покрыто:
+
+- `test_models.py` — сериализация `Product.to_dict()`, ISO-дата, JSON-совместимость.
+- `test_parser.py` — маппинг полей DummyJSON, дефолты, таймаут, проброс HTTP/сетевых ошибок.
+- `test_cache.py` — ключи кэша, hit/miss, TTL, инвалидация `search:*`.
+- `test_search.py` — формирование тела запроса ES (multi_match, фильтры, range, size).
+- `test_elastic_client.py` — маппинг индекса, bulk-индексация, обработка ошибок bulk.
+- `test_tasks.py` — порядок шагов Celery-задачи, успешный путь, ретраи при ошибках.
+- `test_api.py` — `/search` (cache hit/miss, проброс параметров, валидация) и `/health`.
+
 ## TODO
 
-- [ ] Добавить пагинацию/offset или cursor-based navigation для `/search`.
-- [ ] Добавить CORS и настройки безопасности для публичного API.
 - [ ] Добавить мониторинг Celery (Flower/Prometheus) и метрики приложения.
-- [ ] Добавить тесты для parser/search/cache/api.
 - [ ] Расширить обработку ошибок источника и политику ретраев/алертов.

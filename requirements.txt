@@ -8,4 +8,8 @@ beautifulsoup4==4.12.3
 python-dotenv==1.0.1
 packaging==26.4
 eventlet==0.41.3
+
+# Dev / test
+pytest==8.3.5
+httpx==0.29.0
 ruff==0.17.6
